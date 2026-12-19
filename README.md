@@ -1,6 +1,6 @@
 # Video logo remover
 
-**Use it here: https://abbasdhanera2100-bit.github.io/video-logo-remover/**
+**Use it here: https://dhane-raww.github.io/video-logo-remover/**
 
 A free, browser-based tool for removing a logo or watermark from a video.
 
