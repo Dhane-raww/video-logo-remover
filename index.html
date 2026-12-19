@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video logo remover</title>
-<meta name="claude:search" content="A free browser tool for removing a logo or watermark from a video. Drop in a clip, drag a yellow box over the logo, erase it by rebuilding the area from its surroundings, or cover it with a colour, a blur or a full-width bar, then download a clean copy. Everything runs on the viewer's own device; like a watermark eraser or delogo filter.">
+<meta name="claude:search" content="A free browser tool for removing a logo or watermark from a video and optionally adding your own. Drop in a clip, drag a yellow box over the logo, erase it or cover it with a colour, blur or bar, place a new logo image with size and opacity controls, then download the result. Everything runs on the viewer's own device; like a watermark eraser or delogo filter.">
 <meta name="description" content="Remove a logo or watermark from any video, free, right in your browser. Nothing is uploaded.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -104,6 +104,15 @@ details summary{cursor:pointer;list-style:none;display:flex;align-items:center;j
 details summary::-webkit-details-marker{display:none}
 details summary svg{transition:transform .15s}
 details[open] summary svg{transform:rotate(180deg)}
+.tagopt{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);background:var(--soft);border-radius:99px;padding:2px 8px}
+.file img{width:40px;height:40px;object-fit:contain;border-radius:8px;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px}
+.pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.pos label{position:relative;cursor:pointer}
+.pos input{position:absolute;opacity:0;pointer-events:none}
+.pos span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mute);text-align:center;padding:4px}
+.pos input:checked+span{border-color:var(--ink);color:var(--ink);background:var(--soft)}
+.pos input:focus-visible+span{outline:3px solid var(--y);outline-offset:1px}
+.sub{font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 0}
 .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .nums label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
 .nums input{width:100%;font:inherit;font-size:16px;min-height:42px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -136,7 +145,7 @@ footer{font-size:13px;color:var(--mute);padding-block:12px 36px;border-top:1px s
 </div>
 <div class="hero">
   <h1>Remove a logo from any video</h1>
-  <p>Free, with no sign-up and no watermark. Your video is processed on this device and never uploaded.</p>
+  <p>Erase a watermark and, if you like, put your own logo in its place. Free, with no sign-up. Your video is processed on this device and never uploaded.</p>
 </div>
 
 <div class="app">
@@ -201,6 +210,29 @@ footer{font-size:13px;color:var(--mute);padding-block:12px 36px;border-top:1px s
   </div>
 
   <div class="sec" id="s3">
+    <p class="lab"><span class="n">3</span>Add your logo<span class="tagopt">Optional</span></p>
+    <div id="nologo">
+      <label class="btn" for="lfile" style="width:100%"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Upload a logo image</label>
+      <p class="muted" style="margin-top:8px">A PNG with a transparent background looks best.</p>
+    </div>
+    <div id="haslogo" hidden>
+      <div class="file"><img id="lthumb" alt=""><div><b id="lname"></b><span>Added to every frame</span></div><button class="ghost" id="lrm" type="button">Remove</button></div>
+      <p class="sub">Position</p>
+      <div class="pos" role="radiogroup" aria-label="Logo position">
+        <label><input type="radio" name="lpos" id="lp-box" value="box" checked><span>Old logo spot</span></label>
+        <label><input type="radio" name="lpos" id="lp-tl" value="tl"><span>Top left</span></label>
+        <label><input type="radio" name="lpos" id="lp-tr" value="tr"><span>Top right</span></label>
+        <label><input type="radio" name="lpos" id="lp-c" value="c"><span>Centre</span></label>
+        <label><input type="radio" name="lpos" id="lp-bl" value="bl"><span>Bottom left</span></label>
+        <label><input type="radio" name="lpos" id="lp-br" value="br"><span>Bottom right</span></label>
+      </div>
+      <div class="optrow"><label for="lsz"><span>Size</span><span id="lszv"></span></label><input type="range" id="lsz" min="10" max="100" value="85"></div>
+      <div class="optrow"><label for="lop"><span>Opacity</span><span id="lopv"></span></label><input type="range" id="lop" min="10" max="100" value="100"></div>
+    </div>
+    <input type="file" id="lfile" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+  </div>
+
+  <div class="sec" id="s4">
     <details id="fine">
       <summary>Fine-tune box position<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="nums">
@@ -251,12 +283,12 @@ footer{font-size:13px;color:var(--mute);padding-block:12px 36px;border-top:1px s
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
-const st={W:1600,H:1000,r:{x:0,y:0,w:0,h:0},mode:'erase',col:'#000000',blur:14,video:null,url:null,name:'video',busy:false,out:null,ext:'mp4',orig:false,cancel:false};
+const st={W:1600,H:1000,r:{x:0,y:0,w:0,h:0},mode:'erase',col:'#000000',blur:14,logo:null,lname:'',lpos:'box',lsz:85,lop:100,video:null,url:null,name:'video',busy:false,out:null,ext:'mp4',orig:false,cancel:false};
 const DESC={erase:'Rebuilds the area from the picture around it. Best for logos on walls, sky or plain backgrounds. Draw the box just bigger than the logo.',blur:'Softens the logo until it can\u2019t be read. Works on any background but leaves a visible smudge.',fill:'Covers the logo with a solid colour. Use Match surroundings to pick the colour next to it.',bar:'Extends the cover across the full width, like a taller black border. Cleanest when the logo sits on a bar at the top or bottom.'};
 let saved=null;try{saved=JSON.parse(localStorage.getItem('lr-set')||'null')}catch(e){}
-if(saved&&DESC[saved.mode]){st.mode=saved.mode;st.col=saved.col||'#000000';st.blur=saved.blur||14}
+if(saved&&DESC[saved.mode]){st.mode=saved.mode;st.col=saved.col||'#000000';st.blur=saved.blur||14;st.lpos=saved.lpos||'box';st.lsz=saved.lsz||85;st.lop=saved.lop||100}
 $('m-'+st.mode).checked=true;$('col').value=st.col;$('bs').value=st.blur;
-const keep=()=>{try{localStorage.setItem('lr-set',JSON.stringify({mode:st.mode,col:st.col,blur:st.blur}))}catch(e){}};
+const keep=()=>{try{localStorage.setItem('lr-set',JSON.stringify({mode:st.mode,col:st.col,blur:st.blur,lpos:st.lpos,lsz:st.lsz,lop:st.lop}))}catch(e){}};
 const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* cover */
@@ -293,13 +325,21 @@ function cover(c){
 
 /* editor */
 const corners=()=>{const r=st.r;return[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]]};
+function logoRect(){
+  const L=st.logo;if(!L)return null;const iw=L.naturalWidth||L.width||1,ih=L.naturalHeight||L.height||1;
+  if(st.lpos==='box'){const r=st.r,k=Math.min(r.w/iw,r.h/ih)*st.lsz/100,w=iw*k,h=ih*k;return{x:r.x+(r.w-w)/2,y:r.y+(r.h-h)/2,w,h}}
+  const w=st.W*st.lsz/300,h=w*ih/iw,m=Math.round(Math.min(st.W,st.H)*.04);
+  const x={tl:m,bl:m,tr:st.W-w-m,br:st.W-w-m,c:(st.W-w)/2}[st.lpos],y={tl:m,tr:m,bl:st.H-h-m,br:st.H-h-m,c:(st.H-h)/2}[st.lpos];
+  return{x,y,w,h};
+}
+function stamp(c){const g=logoRect();if(!g)return;c.save();c.globalAlpha=st.lop/100;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(st.logo,g.x,g.y,g.w,g.h);c.restore()}
 function draw(){
   if(!st.video||st.video.readyState<2)return;
   cx.drawImage(st.video,0,0,st.W,st.H);
   if(!st.orig)cover(cx);
   const r=st.r,s=1/Math.min((cv.clientWidth||st.W)/st.W,(cv.clientHeight||st.H)/st.H),lw=2*s,hs=12*s;
   cx.save();
-  if(!st.orig){cx.fillStyle='rgba(0,0,0,.28)';const g=region();cx.beginPath();cx.rect(0,0,st.W,st.H);cx.rect(g.x,g.y,g.w,g.h);cx.fill('evenodd')}
+  if(!st.orig){cx.fillStyle='rgba(0,0,0,.28)';const g=region();cx.beginPath();cx.rect(0,0,st.W,st.H);cx.rect(g.x,g.y,g.w,g.h);cx.fill('evenodd');stamp(cx)}
   cx.strokeStyle='#ffe600';cx.lineWidth=lw;cx.strokeRect(r.x,r.y,r.w,r.h);
   cx.fillStyle='#fff';cx.strokeStyle='#111';cx.lineWidth=lw*.75;
   for(const [x,y] of corners()){cx.beginPath();cx.arc(x,y,hs/2,0,7);cx.fill();cx.stroke()}
@@ -358,7 +398,7 @@ $('pick').addEventListener('click',()=>{
   st.col='#'+[0,1,2].map(i=>med(i).toString(16).padStart(2,'0')).join('');$('col').value=st.col;keep();draw();
 });
 const setP=el=>el.style.setProperty('--p',(100*(el.value-el.min)/(el.max-el.min))+'%');
-['t','bs'].forEach(id=>{setP($(id));$(id).addEventListener('input',e=>setP(e.target))});
+['t','bs','lsz','lop'].forEach(id=>{setP($(id));$(id).addEventListener('input',e=>setP(e.target))});
 
 /* load */
 function show(view){ // 'empty' | 'edit' | 'result'
@@ -416,7 +456,7 @@ $('go').addEventListener('click',async()=>{
   const rec=new MediaRecorder(stream,{mimeType:type[0],videoBitsPerSecond:Math.min(16e6,Math.max(4e6,st.W*st.H*8))});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   const stopped=new Promise(r=>rec.onstop=r);
-  const paint=()=>{og.drawImage(v,0,0,st.W,st.H);cover(og);const f=v.currentTime/v.duration||0;$('pb').style.width=(100*f).toFixed(1)+'%';$('pct').textContent=Math.floor(100*f)+'%';$('eta').textContent=fmt(v.duration-v.currentTime)+' left'};
+  const paint=()=>{og.drawImage(v,0,0,st.W,st.H);cover(og);stamp(og);const f=v.currentTime/v.duration||0;$('pb').style.width=(100*f).toFixed(1)+'%';$('pct').textContent=Math.floor(100*f)+'%';$('eta').textContent=fmt(v.duration-v.currentTime)+' left'};
   let live=true;
   const loop=v.requestVideoFrameCallback?()=>{if(!live)return;paint();v.requestVideoFrameCallback(loop)}:()=>{if(!live)return;paint();requestAnimationFrame(loop)};
   const finish=()=>{live=false;try{v.pause()}catch(e){}if(rec.state!=='inactive')rec.stop()};
@@ -446,6 +486,25 @@ $('save').addEventListener('click',async()=>{
 });
 $('again').addEventListener('click',()=>{show('edit');draw()});
 
+/* new logo */
+function logoUI(){const has=!!st.logo;$('go').textContent=has?'Replace logo':'Remove logo';$('nologo').hidden=has;$('haslogo').hidden=!has;$('s3').classList.toggle('done',has);
+  if(has){$('lthumb').src=st.logo.src;$('lname').textContent=st.lname}
+  $('lp-'+st.lpos).checked=true;$('lsz').value=st.lsz;$('lop').value=st.lop;$('lszv').textContent=st.lsz+'%';$('lopv').textContent=st.lop+'%';setP($('lsz'));setP($('lop'))}
+function setLogo(src,name,persist){
+  const im=new Image();
+  im.onload=()=>{st.logo=im;st.lname=name;logoUI();draw();
+    if(persist){try{localStorage.setItem('lr-logo',JSON.stringify({name,src}))}catch(e){}}};
+  im.onerror=()=>{$('st').textContent='That image couldn\u2019t be opened. Try a PNG or JPG.'};
+  im.src=src;
+}
+$('lfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const rd=new FileReader();rd.onload=()=>setLogo(rd.result,f.name,true);rd.readAsDataURL(f)});
+$('lrm').addEventListener('click',()=>{st.logo=null;st.lname='';try{localStorage.removeItem('lr-logo')}catch(e){}logoUI();draw()});
+document.querySelectorAll('input[name=lpos]').forEach(i=>i.addEventListener('change',()=>{st.lpos=i.value;if(i.value!=='box'&&st.lsz>60){st.lsz=50}if(i.value==='box'&&st.lsz<60){st.lsz=85}logoUI();keep();draw()}));
+$('lsz').addEventListener('input',e=>{st.lsz=+e.target.value;logoUI();keep();draw()});
+$('lop').addEventListener('input',e=>{st.lop=+e.target.value;logoUI();keep();draw()});
+try{const L=JSON.parse(localStorage.getItem('lr-logo')||'null');if(L&&L.src)setLogo(L.src,L.name||'logo',false)}catch(e){}
+logoUI();
 modeUI();
 const ro=new ResizeObserver(draw);ro.observe(cv);
 }
